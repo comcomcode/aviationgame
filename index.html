@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#101a20">
+    <title>AVIATION LAW QUEST | Airline Operations</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+    <link rel="stylesheet" href="airline-game.css">
+    <script src="airline-game.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="wordmark" href="#game" aria-label="ゲームに戻る">
+            <span class="brand-mark" aria-hidden="true">AQ</span>
+            <span><strong>AVIATION LAW QUEST</strong><small>航空法クイズ / AIRLINE OPERATIONS</small></span>
+        </a>
+        <nav class="main-tabs" role="tablist" aria-label="メインメニュー">
+            <button type="button" role="tab" id="gameTabButton" data-tab="game" aria-selected="true" aria-controls="gameTab">ゲーム</button>
+            <button type="button" role="tab" id="settingsTabButton" data-tab="settings" aria-selected="false" aria-controls="settingsTab" tabindex="-1">音量設定</button>
+        </nav>
+    </header>
+
+    <main class="page-shell">
+        <div id="gameTab" role="tabpanel" aria-labelledby="gameTabButton">
+            <section class="screen" id="screen-start">
+                <div class="intro-grid">
+                    <div class="intro-copy">
+                        <p class="eyebrow">QUIZ → FLEET → ROUTE</p>
+
+                        <p class="intro-lead">航空法クイズ15問に挑戦。正解数と連続正解で実在機材を解放し、その機材を使って4週間の航空会社運営に挑みます。</p>
+                        <label class="field-label" for="airlineName">航空会社名</label>
+                        <div class="airline-name-control"><input id="airlineName" class="text-input" maxlength="28" placeholder="ルーレットで社名を決定" autocomplete="organization"><button class="button button-secondary" id="generateAirline" type="button">社名ルーレット</button></div>
+                        <div class="airline-preview" aria-live="polite"><span id="airlineLogoPreview" class="airline-logo"></span><span><small>GENERATED AIRLINE</small><strong id="airlinePreviewName"></strong></span></div>
+                        <button class="button button-primary start-button" id="startGame" type="button">クイズを始める <span aria-hidden="true">→</span></button>
+                    </div>
+                    <div class="pilot-panel">
+                        <div class="panel-heading"><span>FLIGHT CREW</span><small>見た目を選択</small></div>
+                        <div class="pilot-grid" id="pilotGrid" aria-label="キャラクター選択"></div>
+                    </div>
+                </div>
+                <div class="intro-footer"><span>15 QUESTIONS</span><span>5 AIRCRAFT TYPES</span><span>4 OPERATING WEEKS</span></div>
+            </section>
+
+            <section class="screen" id="screen-quiz" hidden>
+                <div class="quiz-layout">
+                    <aside class="quiz-rail">
+                        <p class="eyebrow">KNOWLEDGE CHECK</p>
+                        <div class="quiz-progress" id="questionProgress">問題 1 / 15</div>
+                        <div class="progress-track"><i id="timerFill"></i></div>
+                        <div class="timer-readout"><span>回答時間</span><strong id="timerText">30秒</strong></div>
+                        <div class="crew-readout" id="quizPilot"></div>
+                        <section class="quiz-fleet" aria-label="クイズ中の保有機材">
+                            <div class="quiz-fleet-heading"><span>保有機材</span><strong id="quizFleetCount">1 / 5</strong></div>
+                            <div class="quiz-fleet-list" id="quizFleetList"></div>
+                            <p id="quizNextUnlock"></p>
+                        </section>
+                    </aside>
+                    <article class="question-panel">
+                        <div class="question-meta"><span id="questionTopic"></span><span id="questionType"></span></div>
+                        <h2 id="questionText"></h2>
+                        <div class="answer-choices" id="answerChoices"></div>
+                        <div class="feedback-panel" id="quizFeedback" hidden>
+                            <div class="feedback-person" id="feedbackPilot"></div>
+                            <div class="feedback-copy"><h3 id="feedbackTitle"></h3><p id="feedbackExplanation"></p><small id="feedbackScore"></small></div>
+                            <section class="aircraft-unlock" id="aircraftUnlock" role="status" aria-live="polite" hidden>
+                                <div class="unlock-aircraft-image"><img id="unlockAircraftImage" alt=""></div>
+                                <div class="unlock-copy"><p class="eyebrow">FLEET UNLOCKED</p><h3 id="unlockAircraftName"></h3><p>新しい機材が保有機材に追加されました。</p><strong id="unlockAircraftSpecs"></strong></div>
+                                <span class="unlock-stamp" aria-hidden="true">UNLOCKED</span>
+                            </section>
+                            <button class="button button-primary" id="continueQuiz" type="button">次の問題へ</button>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="screen" id="screen-operations" hidden>
+                <div class="operations-heading">
+                    <div><p class="eyebrow">AIRLINE OPERATIONS</p><h1 id="airlineHeading"></h1><p id="quizOutcome" class="muted-copy"></p><div class="operation-crew" id="operationPilot"></div></div>
+                    <div class="week-stat"><span id="weekHeading">運航週 1 / 4</span><strong id="balanceValue">500.0 億円</strong><small>運航資金</small></div>
+                </div>
+                <aside class="ramp-pass" aria-label="ゲーム内ランプパス">
+                    <div class="ramp-pass-brand"><span>AVIATION LAW QUEST / AIRSIDE</span><strong>RAMP ACCESS</strong><small>SIMULATION PASS</small></div>
+                    <div class="ramp-pass-field"><small>OPERATOR</small><strong id="rampPassAirline"></strong></div>
+                    <div class="ramp-pass-field"><small>VALID FOR</small><strong id="rampPassWeek">WEEK 01 / 04</strong></div>
+                    <span class="ramp-pass-barcode" aria-hidden="true"></span>
+                </aside>
+                <section class="fleet-section" aria-labelledby="fleetTitle">
+                    <div class="section-title"><div><p class="eyebrow">UNLOCKED FLEET</p><h2 id="fleetTitle">保有機材</h2></div><div id="lockedFleet" class="locked-fleet"></div></div>
+                    <div class="fleet-grid" id="fleetGrid"></div>
+                </section>
+                <section class="map-section" aria-labelledby="mapTitle">
+                    <div class="section-title"><div><p class="eyebrow">NETWORK MAP</p><h2 id="mapTitle">就航ネットワーク</h2></div><div id="routeMapStatus" class="dispatch-note">運航実績はまだありません</div></div>
+                    <div class="route-map-wrap"><div id="routeMap" role="application" aria-label="OpenStreetMap上の国内線・国際線・以遠権の就航路線図" tabindex="0"></div></div>
+                    <div class="map-legend"><span><i class="domestic-key"></i>国内線</span><span><i class="international-key"></i>国際直行</span><span><i class="fifth-key"></i>以遠権</span></div>
+                </section>
+                <section class="dispatch-section" aria-labelledby="dispatchTitle">
+                    <div class="section-title"><div><p class="eyebrow">WEEKLY SCHEDULE</p><h2 id="dispatchTitle">路線と便数</h2></div><div class="dispatch-note">1機材につき1路線。航続距離外の路線は選べません。</div></div>
+                    <div class="operation-list" id="operationFleet"></div>
+                    <div class="dispatch-footer"><p>需要に対して座席・貨物搭載量が収益を決め、便数に応じて運航費が発生します。</p><button class="button button-primary" id="operateWeek" type="button">運航週 1 を実行</button></div>
+                </section>
+                <section class="weekly-dashboard" aria-labelledby="weeklyTitle" aria-live="polite">
+                    <div class="section-title"><div><p class="eyebrow">WEEKLY PERFORMANCE</p><h2 id="weeklyTitle">週次リザルト</h2></div><div id="weeklyResultLabel" class="dispatch-note">最初の運航後に決算を表示</div></div>
+                    <div class="weekly-kpis" id="weeklyKpis"></div>
+                    <div class="weekly-chart" id="weeklyChart"></div>
+                    <div class="weekly-detail" id="weeklyDetails"></div>
+                </section>
+                <section class="log-section" aria-labelledby="logTitle"><h2 id="logTitle">運航記録</h2><ul id="flightLog"></ul></section>
+                <p class="data-note">機材性能・都市需要・運賃・運航費は、ゲーム用に簡略化した予測値です。</p>
+            </section>
+
+            <section class="screen" id="screen-results" hidden>
+                <div class="results-panel">
+                    <p class="eyebrow">END OF OPERATIONS</p>
+                    <h1 id="resultHeadline"></h1>
+                    <p id="resultSummary" class="result-summary"></p>
+                    <div class="result-fleet" id="resultFleet"></div>
+                    <section class="final-performance" aria-labelledby="finalPerformanceTitle">
+                        <h2 id="finalPerformanceTitle">4週間の運航実績</h2>
+                        <div class="weekly-kpis" id="finalWeeklyKpis"></div>
+                        <div class="weekly-chart" id="finalWeeklyChart"></div>
+                        <div class="weekly-detail" id="finalWeeklyTable"></div>
+                    </section>
+                    <h2>最終週報</h2>
+                    <ul id="resultLog"></ul>
+                    <button class="button button-primary" id="playAgain" type="button">最初からプレイ</button>
+                </div>
+            </section>
+        </div>
+
+        <section id="settingsTab" role="tabpanel" aria-labelledby="settingsTabButton" hidden>
+            <div class="settings-panel">
+                <p class="eyebrow">SOUND SETTINGS</p>
+                <h1>音量設定</h1>
+                <label class="volume-row" for="bgVolume"><span><strong>BGM</strong><small>バックグラウンド音楽</small></span><input id="bgVolume" type="range" min="0" max="0.2" step="0.01"><output id="bgVolumeOutput">8%</output></label>
+                <label class="volume-row" for="fxVolume"><span><strong>効果音</strong><small>回答・操作音</small></span><input id="fxVolume" type="range" min="0" max="0.2" step="0.01"><output id="fxVolumeOutput">12%</output></label>
+                <p class="settings-note">設定はこのブラウザーに保存されます。端末の仕様により音声は最初の操作後に再生されます。</p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
