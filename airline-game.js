@@ -449,9 +449,12 @@ function estimateRoute(plane, destination, flights, allocatedDemand = {}, premiu
   const remainingCargo = Math.max(0, destination.cargoDemand - (allocatedDemand.cargo || 0));
   const passengers = Math.min(paxCapacity, remainingPax);
   const cargo = Math.min(cargoCapacity, remainingCargo);
+  const normalizedPremiumShare = Number(premiumShare) / 50;
   const cabinFareMultiplier = 1 + Number(premiumShare) / 100 * 0.65;
   const revenue = passengers * destination.fare * cabinFareMultiplier / 1e8 + cargo * destination.cargoYield / 1e8;
-  const cost = plane.cost * usedFlights * destination.costFactor;
+  const operatingCost = plane.cost * usedFlights * destination.costFactor;
+  const premiumCabinCost = plane.cost * usedFlights * normalizedPremiumShare * normalizedPremiumShare * 0.5;
+  const cost = operatingCost + premiumCabinCost;
   return { passengers, cargo, revenue, cost, profit: revenue - cost };
 }
 
